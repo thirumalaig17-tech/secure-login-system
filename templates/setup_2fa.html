@@ -1,0 +1,53 @@
+{% extends "base.html" %}
+{% block title %}Set Up 2FA &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h1>Enable Two-Factor Auth</h1>
+        <p class="muted small">Scan this QR code with Google Authenticator, Authy, or Microsoft Authenticator.</p>
+      </div>
+      <span class="badge badge-info">TOTP RFC 6238</span>
+    </div>
+
+    <div class="text-center">
+      <div class="qr-wrap">
+        <img src="{{ qr_data_uri }}" alt="2FA QR Code for Authenticator App">
+      </div>
+    </div>
+
+    <div class="form-group">
+      <label>Manual Setup Key (if you cannot scan)</label>
+      <div style="display:flex; gap:8px; align-items:center;">
+        <div id="totp-secret-box" class="code-box" style="flex:1;">{{ secret_key }}</div>
+        <button type="button" class="btn btn-secondary btn-sm" data-copy-target="totp-secret-box">Copy</button>
+      </div>
+    </div>
+
+    <form method="post" action="{{ url_for('setup_2fa') }}" class="mt-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="code">Enter 6-Digit Verification Code</label>
+        <input
+          id="code"
+          name="code"
+          type="text"
+          autocomplete="one-time-code"
+          inputmode="numeric"
+          pattern="\d{6}"
+          maxlength="6"
+          required
+          placeholder="000000"
+        >
+      </div>
+      <button type="submit" class="btn btn-success btn-block">Verify &amp; Enable 2FA</button>
+    </form>
+
+    <div class="auth-footer">
+      <a href="{{ url_for('dashboard') }}">Back to Dashboard</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
