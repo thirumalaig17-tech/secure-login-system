@@ -1,0 +1,40 @@
+{% extends "base.html" %}
+{% block title %}Two-Factor Verification &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h1>Two-Factor Verification</h1>
+        <p class="muted small">Signing in as <strong>{{ username }}</strong>. Enter the 6-digit code from your authenticator app or a backup code.</p>
+      </div>
+      <span class="badge badge-success">Step 2 of 2</span>
+    </div>
+
+    <form method="post" action="{{ url_for('verify_2fa') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="code">Authenticator Code or Backup Code</label>
+        <input
+          id="code"
+          name="code"
+          type="text"
+          autocomplete="one-time-code"
+          required
+          autofocus
+          placeholder="123456 or ABCD-1234"
+        >
+        <div class="form-hint">Codes refresh every 30 seconds in Google Authenticator, Authy, or Microsoft Authenticator.</div>
+      </div>
+
+      <button type="submit" class="btn btn-success btn-block">Verify &amp; Continue</button>
+    </form>
+
+    <div class="auth-footer">
+      <a href="{{ url_for('login') }}">Cancel and return to sign in</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
