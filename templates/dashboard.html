@@ -1,0 +1,200 @@
+{% extends "base.html" %}
+{% block title %}Security Dashboard &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card-header">
+  <div>
+    <h1 style="margin:0;">Welcome, {{ current_user.username }}</h1>
+    <p class="muted small" style="margin:4px 0 0;">{{ current_user.email }} &bull; Member since {{ current_user.user_created_at }}</p>
+  </div>
+  <div class="btn-row">
+    {% if current_user.two_fa_enabled %}
+      <span class="badge badge-success">&#128274; 2FA Enabled</span>
+    {% else %}
+      <span class="badge badge-warning">&#9888; 2FA Not Enabled</span>
+    {% endif %}
+    <form class="inline-form" method="post" action="{{ url_for('logout') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-secondary btn-sm">Logout</button>
+    </form>
+  </div>
+</div>
+
+{% if fresh_backup_codes %}
+  <div class="card mb-2" style="border-color: rgba(245, 158, 11, 0.45);">
+    <div class="card-header" style="margin-bottom:8px;">
+      <div>
+        <h2 style="font-size:1.1rem; color:#fde68a;">Save Your Backup Recovery Codes</h2>
+        <p class="muted small" style="margin:0;">
+          These 8 single-use codes are shown <strong>only once</strong> and stored bcrypt-hashed in the database.
+        </p>
+      </div>
+      <button type="button" class="btn btn-secondary btn-sm" data-copy-target="backup-codes-list">Copy All</button>
+    </div>
+    <div id="backup-codes-list" class="backup-grid">
+      {% for code in fresh_backup_codes %}
+        <div class="backup-chip">{{ code }}</div>
+      {% endfor %}
+    </div>
+  </div>
+{% endif %}
+
+<section class="grid-4 mb-2">
+  <div class="stat-card">
+    <div class="stat-label">Password Storage</div>
+    <div class="stat-value" style="font-size:1.25rem; color:#6ee7b7;">bcrypt</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">SQL Protection</div>
+    <div class="stat-value" style="font-size:1.25rem; color:#6ee7b7;">Parameterized</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Active Sessions</div>
+    <div class="stat-value">{{ sessions|length }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Backup Codes Left</div>
+    <div class="stat-value">{{ backup_remaining }}</div>
+  </div>
+</section>
+
+<section class="grid-2 mt-2">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h2 style="font-size:1.2rem;">Two-Factor Authentication (2FA)</h2>
+        <p class="muted small" style="margin:0;">Add a 6-digit TOTP code from an authenticator app on every login.</p>
+      </div>
+    </div>
+
+    {% if current_user.two_fa_enabled %}
+      <p class="small">
+        Status: <span class="badge badge-success">Active</span>
+        &nbsp; Remaining single-use backup codes: <strong>{{ backup_remaining }}</strong>
+      </p>
+      <form class="mt-2" method="post" action="{{ url_for('disable_2fa') }}"
+            data-confirm="Are you sure you want to disable Two-Factor Authentication?">
+        <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+        <div class="form-group">
+          <label for="disable_pw">Confirm Password to Disable 2FA</label>
+          <input id="disable_pw" name="password" type="password" required placeholder="Current password">
+        </div>
+        <button type="submit" class="btn btn-danger btn-sm">Disable 2FA</button>
+      </form>
+    {% else %}
+      <p class="muted small">
+        Your account currently uses password authentication only. Enable TOTP 2FA to protect against stolen passwords.
+      </p>
+      <a class="btn btn-success mt-1" href="{{ url_for('setup_2fa') }}">Set Up Two-Factor Auth</a>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2 style="font-size:1.2rem;">Change Password</h2>
+    <p class="muted small">Re-hashes with a brand-new bcrypt salt and signs out your other active devices.</p>
+
+    <form class="mt-2" method="post" action="{{ url_for('change_password') }}">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <div class="form-group">
+        <label for="current_password">Current Password</label>
+        <input id="current_password" name="current_password" type="password" required>
+      </div>
+      <div class="form-group">
+        <label for="new_password">New Password</label>
+        <input id="new_password" name="new_password" type="password" required minlength="8" maxlength="72">
+      </div>
+      <div class="form-group">
+        <label for="confirm_new_password">Confirm New Password</label>
+        <input id="confirm_new_password" name="confirm_new_password" type="password" required maxlength="72">
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Update Password</button>
+    </form>
+  </div>
+</section>
+
+<section class="card mt-3">
+  <div class="card-header">
+    <div>
+      <h2 style="font-size:1.2rem;">Active Device Sessions</h2>
+      <p class="muted small" style="margin:0;">Session cookies hold random tokens; only SHA-256 hashes are stored in SQLite.</p>
+    </div>
+    <form class="inline-form" method="post" action="{{ url_for('logout_all') }}"
+          data-confirm="Log out of every device including this one?">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <button type="submit" class="btn btn-danger btn-sm">Logout All Devices</button>
+    </form>
+  </div>
+
+  <div class="table-wrap">
+    <table>
+      <thead>
+        <tr>
+          <th>Session</th>
+          <th>IP Address</th>
+          <th>Browser / Agent</th>
+          <th>Last Seen (UTC)</th>
+          <th>Expires (UTC)</th>
+          <th>Action</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for s in sessions %}
+          <tr>
+            <td>
+              #{{ s.id }}
+              {% if s.token_hash == current_token_hash %}
+                <span class="badge badge-info">Current</span>
+              {% endif %}
+            </td>
+            <td><code>{{ s.ip_address }}</code></td>
+            <td class="small muted">{{ s.user_agent[:60] }}</td>
+            <td class="small">{{ s.last_seen_at }}</td>
+            <td class="small">{{ s.expires_at }}</td>
+            <td>
+              <form class="inline-form" method="post" action="{{ url_for('revoke_session', session_id=s.id) }}">
+                <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+                <button type="submit" class="btn btn-secondary btn-sm">Revoke</button>
+              </form>
+            </td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+
+<section class="card mt-3">
+  <h2 style="font-size:1.2rem;">Recent Security Audit Log</h2>
+  <p class="muted small">Every authentication event for your account is recorded for transparency.</p>
+  <div class="table-wrap mt-1">
+    <table>
+      <thead>
+        <tr>
+          <th>Event</th>
+          <th>Details</th>
+          <th>IP Address</th>
+          <th>Timestamp (UTC)</th>
+        </tr>
+      </thead>
+      <tbody>
+        {% for log in audit_logs %}
+          <tr>
+            <td>
+              {% if 'SUCCESS' in log.event_type or log.event_type in ('REGISTER', '2FA_ENABLED', 'PASSWORD_CHANGED') %}
+                <span class="badge badge-success">{{ log.event_type }}</span>
+              {% elif 'FAIL' in log.event_type or 'LOCKED' in log.event_type or 'SQLI' in log.event_type %}
+                <span class="badge badge-danger">{{ log.event_type }}</span>
+              {% else %}
+                <span class="badge badge-info">{{ log.event_type }}</span>
+              {% endif %}
+            </td>
+            <td class="small">{{ log.details or '-' }}</td>
+            <td class="small"><code>{{ log.ip_address }}</code></td>
+            <td class="small muted">{{ log.created_at }}</td>
+          </tr>
+        {% endfor %}
+      </tbody>
+    </table>
+  </div>
+</section>
+{% endblock %}
