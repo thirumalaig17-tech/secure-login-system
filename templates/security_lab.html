@@ -1,0 +1,129 @@
+{% extends "base.html" %}
+{% block title %}Interactive Security Lab &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="card-header">
+  <div>
+    <h1 style="margin:0;">Interactive Security Lab</h1>
+    <p class="muted small" style="margin:4px 0 0;">Live proof of SQL injection immunity, salted bcrypt password hashing, and cookie security flags.</p>
+  </div>
+  <span class="badge badge-success">Safe Educational Sandbox</span>
+</div>
+
+<div class="grid-2">
+  <section class="card">
+    <h2 style="font-size:1.2rem;">1. SQL Injection Defense Test</h2>
+    <p class="muted small">
+      Try classic SQL injection payloads. They are passed to the real database lookup function using
+      parameterized placeholders (<code>?</code>), so they can never alter query logic.
+    </p>
+
+    <div class="chip-row">
+      <button type="button" class="payload-chip" data-fill-payload="' OR '1'='1' --">' OR '1'='1' --</button>
+      <button type="button" class="payload-chip" data-fill-payload="admin'--">admin'--</button>
+      <button type="button" class="payload-chip" data-fill-payload="' UNION SELECT 1,2,3 --">' UNION SELECT 1,2,3 --</button>
+      <button type="button" class="payload-chip" data-fill-payload="'; DROP TABLE users; --">'; DROP TABLE users; --</button>
+    </div>
+
+    <form method="post" action="{{ url_for('security_lab') }}" class="mt-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="sqli_test">
+      <div class="form-group">
+        <label for="sqli-payload-input">Test Payload</label>
+        <input id="sqli-payload-input" name="payload" type="text" maxlength="120" required
+               value="{% if sqli_result %}{{ sqli_result.payload }}{% else %}' OR '1'='1' --{% endif %}">
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Run Parameterized Query</button>
+    </form>
+
+    {% if sqli_result %}
+      <div class="mt-2">
+        <div class="small muted">Vulnerable String Concatenation (NEVER used here):</div>
+        <div class="code-box code-box-danger mt-1">{{ sqli_result.unsafe_sql_preview }}</div>
+
+        <div class="small muted mt-2">Parameterized Query Actually Executed:</div>
+        <div class="code-box code-box-safe mt-1">{{ sqli_result.safe_sql_preview }}</div>
+        <div class="small muted mt-1">Bound literal parameters: <code>{{ sqli_result.bound_params }}</code></div>
+
+        <div class="alert {{ 'alert-success' if sqli_result.rows_returned == 0 else 'alert-info' }} mt-2">
+          <span>
+            Rows returned: <strong>{{ sqli_result.rows_returned }}</strong>
+            {% if sqli_result.flagged_pattern %}
+              &mdash; Attack pattern detected &amp; neutralized safely as plain text.
+            {% else %}
+              &mdash; Treated strictly as literal string input.
+            {% endif %}
+          </span>
+        </div>
+      </div>
+    {% endif %}
+  </section>
+
+  <section class="card">
+    <h2 style="font-size:1.2rem;">2. Live bcrypt Salted Hash Demo</h2>
+    <p class="muted small">
+      Hashing the exact same password twice produces two completely different hashes because bcrypt
+      generates a unique random salt every time.
+    </p>
+
+    <form method="post" action="{{ url_for('security_lab') }}" class="mt-2">
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+      <input type="hidden" name="action" value="hash_test">
+      <div class="form-group">
+        <label for="sample_password">Sample Password</label>
+        <input id="sample_password" name="sample_password" type="text" maxlength="72" required placeholder="e.g. MySecurePass!2027">
+      </div>
+      <button type="submit" class="btn btn-primary btn-sm">Generate Two bcrypt Hashes</button>
+    </form>
+
+    {% if hash_demo %}
+      <div class="mt-2">
+        <p class="small">
+          Strength: <span class="badge badge-info">{{ hash_demo.strength.label }} ({{ hash_demo.strength.score }}/{{ hash_demo.strength.max_score }})</span>
+        </p>
+        <div class="small muted">Hash #1 (unique salt):</div>
+        <div class="code-box mt-1">{{ hash_demo.hash_1 }}</div>
+        <div class="small muted mt-2">Hash #2 (different salt):</div>
+        <div class="code-box mt-1">{{ hash_demo.hash_2 }}</div>
+        <div class="alert alert-success mt-2">
+          <span>
+            Identical hashes? <strong>{{ 'Yes' if hash_demo.same_hash else 'No (Unique Salt!)' }}</strong>
+            &bull; Verify #1: <strong>{{ 'Pass' if hash_demo.verify_1 else 'Fail' }}</strong>
+            &bull; Verify #2: <strong>{{ 'Pass' if hash_demo.verify_2 else 'Fail' }}</strong>
+          </span>
+        </div>
+      </div>
+    {% endif %}
+  </section>
+</div>
+
+<section class="card mt-3">
+  <h2 style="font-size:1.2rem;">3. Active Security Headers &amp; Cookie Posture</h2>
+  <div class="grid-3 mt-2">
+    <div class="stat-card">
+      <div class="stat-label">Session Cookie Flags</div>
+      <div class="small">
+        <code>HttpOnly</code> &#10003;<br>
+        <code>SameSite=Lax</code> &#10003;<br>
+        <code>Secure</code> {% if cookie_secure %}&#10003; (HTTPS){% else %}(auto-enabled when COOKIE_SECURE=1){% endif %}
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">HTTP Hardening Headers</div>
+      <div class="small">
+        <code>Content-Security-Policy</code> &#10003;<br>
+        <code>X-Frame-Options: DENY</code> &#10003;<br>
+        <code>X-Content-Type-Options: nosniff</code> &#10003;
+      </div>
+    </div>
+    <div class="stat-card">
+      <div class="stat-label">Attack Mitigations</div>
+      <div class="small">
+        CSRF token validation &#10003;<br>
+        Session fixation regeneration &#10003;<br>
+        Brute-force account lockout &#10003;
+      </div>
+    </div>
+  </div>
+</section>
+{% endblock %}
