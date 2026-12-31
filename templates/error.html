@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}{{ title }} &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+  <div class="card text-center">
+    <div class="badge badge-danger mb-2">HTTP {{ code }}</div>
+    <h1>{{ title }}</h1>
+    <p class="muted">{{ message }}</p>
+    <div class="btn-row" style="justify-content:center; margin-top:20px;">
+      <a class="btn btn-primary" href="{{ url_for('index') }}">Go Home</a>
+      <a class="btn btn-secondary" href="{{ url_for('login') }}">Sign In</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
