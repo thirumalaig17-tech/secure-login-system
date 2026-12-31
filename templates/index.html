@@ -1,0 +1,80 @@
+{% extends "base.html" %}
+{% block title %}Secure Login System &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<section class="hero">
+  <div>
+    <div class="hero-badge">&#10003; Production-Grade Authentication Architecture</div>
+    <h1>Secure Login System with bcrypt, SQLi Defense &amp; 2FA</h1>
+    <p class="hero-sub">
+      A complete full-stack web authentication portal featuring salted bcrypt password hashing,
+      100% parameterized SQLite queries, server-side session management with logout &amp; device revocation,
+      brute-force lockout, CSRF protection, and optional Google Authenticator TOTP Two-Factor Authentication.
+    </p>
+    <div class="btn-row">
+      {% if current_user %}
+        <a class="btn btn-primary" href="{{ url_for('dashboard') }}">Open Dashboard</a>
+        <a class="btn btn-secondary" href="{{ url_for('security_lab') }}">Try Security Lab</a>
+      {% else %}
+        <a class="btn btn-primary" href="{{ url_for('register') }}">Create Free Account</a>
+        <a class="btn btn-secondary" href="{{ url_for('login') }}">Sign In</a>
+        <a class="btn btn-secondary" href="{{ url_for('security_lab') }}">Open Security Lab</a>
+      {% endif %}
+    </div>
+  </div>
+
+  <div class="card">
+    <h2 class="small muted" style="text-transform:uppercase; letter-spacing:0.06em;">Implemented Checklist</h2>
+    <ul class="checklist mt-2">
+      <li><span class="check-dot">&#10003;</span><span><strong>bcrypt Password Hashing</strong> (cost factor 12, unique random salt per user)</span></li>
+      <li><span class="check-dot">&#10003;</span><span><strong>Input Validation</strong> (username, email, strong password &amp; confirmation rules)</span></li>
+      <li><span class="check-dot">&#10003;</span><span><strong>SQL Injection Protection</strong> (100% parameterized <code>?</code> SQLite queries)</span></li>
+      <li><span class="check-dot">&#10003;</span><span><strong>Session Management</strong> (SHA-256 hashed server-side sessions, HttpOnly cookies, logout &amp; logout-all)</span></li>
+      <li><span class="check-dot">&#10003;</span><span><strong>Two-Factor Auth (2FA)</strong> (TOTP QR code + 8 hashed single-use backup codes)</span></li>
+      <li><span class="check-dot">&#10003;</span><span><strong>Defense in Depth</strong> (CSRF tokens, rate lockout, timing equalization, security headers, audit logs)</span></li>
+    </ul>
+  </div>
+</section>
+
+<section class="grid-3 mb-2">
+  <div class="stat-card">
+    <div class="stat-label">Registered Accounts</div>
+    <div class="stat-value">{{ stats.users }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">2FA Protected Accounts</div>
+    <div class="stat-value">{{ stats.two_fa_users }}</div>
+  </div>
+  <div class="stat-card">
+    <div class="stat-label">Active Server Sessions</div>
+    <div class="stat-value">{{ stats.active_sessions }}</div>
+  </div>
+</section>
+
+<section class="grid-3 mt-3">
+  <div class="card card-compact feature-card">
+    <div class="feature-icon">&#128274;</div>
+    <h3>Salted bcrypt Hashing</h3>
+    <p class="muted small">
+      Plaintext passwords are never stored. Every password gets a unique cryptographic salt and adaptive work factor
+      to resist rainbow-table and brute-force cracking.
+    </p>
+  </div>
+  <div class="card card-compact feature-card">
+    <div class="feature-icon">&#128736;</div>
+    <h3>Zero SQL Injection</h3>
+    <p class="muted small">
+      Every query binds untrusted inputs as parameters via SQLite placeholders. Even payloads like
+      <code>' OR '1'='1' --</code> are treated strictly as literal text.
+    </p>
+  </div>
+  <div class="card card-compact feature-card">
+    <div class="feature-icon">&#128241;</div>
+    <h3>TOTP 2FA &amp; Sessions</h3>
+    <p class="muted small">
+      Optional 6-digit authenticator verification plus 8 hashed backup codes. Revoke individual devices or
+      terminate all sessions instantly from your dashboard.
+    </p>
+  </div>
+</section>
+{% endblock %}
