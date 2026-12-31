@@ -1,0 +1,57 @@
+{% extends "base.html" %}
+{% block title %}Sign In &mdash; {{ app_name }}{% endblock %}
+
+{% block content %}
+<div class="container container-narrow">
+  <div class="card">
+    <div class="card-header">
+      <div>
+        <h1>Sign In</h1>
+        <p class="muted small">Protected by parameterized SQL, CSRF checks, bcrypt verification, and rate lockout.</p>
+      </div>
+      <span class="badge badge-info">CSRF + Lockout</span>
+    </div>
+
+    <form method="post" action="{{ url_for('login') }}" novalidate>
+      <input type="hidden" name="csrf_token" value="{{ csrf_token() }}">
+
+      <div class="form-group">
+        <label for="identifier">Username or Email</label>
+        <input
+          id="identifier"
+          name="identifier"
+          type="text"
+          autocomplete="username"
+          required
+          maxlength="254"
+          placeholder="alex_dev or you@example.com"
+          value="{{ identifier }}"
+        >
+      </div>
+
+      <div class="form-group">
+        <label for="password">Password</label>
+        <div class="input-with-btn">
+          <input
+            id="password"
+            name="password"
+            type="password"
+            autocomplete="current-password"
+            required
+            maxlength="72"
+            placeholder="Enter your password"
+          >
+          <button type="button" class="toggle-pw" data-toggle-password="password">Show</button>
+        </div>
+      </div>
+
+      <button type="submit" class="btn btn-primary btn-block">Sign In Securely</button>
+    </form>
+
+    <div class="auth-footer">
+      New here? <a href="{{ url_for('register') }}">Create an account</a>
+      &bull; <a href="{{ url_for('security_lab') }}">Test SQLi Defense</a>
+    </div>
+  </div>
+</div>
+{% endblock %}
